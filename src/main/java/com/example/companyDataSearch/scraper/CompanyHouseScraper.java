@@ -24,7 +24,7 @@ public class CompanyHouseScraper {
 
     private static final String BASE_URL = "https://find-and-update.company-information.service.gov.uk";
     private static final String USER_AGENT =
-            "CompanyDataSearchService/1.0 (educational project; github.com/serob)";
+            "CompanyDataSearchService/1.0 (educational project; github.com/edgar)";
     private static final int MAX_COMPANIES = 100;
 
     @Value("${scraper.request-delay-ms:800}")
@@ -151,18 +151,17 @@ public class CompanyHouseScraper {
     List<Officer> parseOfficers(Document doc) {
         List<Officer> officers = new ArrayList<>();
 
-
-        for (Element item : doc.select("li:has(h3 a), li:has(h2 a)")) {
+        for (Element item : doc.select(".appointments-list div[class^=appointment-]")) {
             Officer officer = new Officer();
 
-            Element nameLink = item.selectFirst("h3 a, h2 a");
+            Element nameLink = item.selectFirst("h2 span a, h3 span a, h2 a, h3 a");
             if (nameLink == null) continue;
             officer.setName(nameLink.text().trim());
 
+            for (Element dt : item.select("dt")) {
+                String key = textOf(dt);
+                String value = textOf(dt.nextElementSibling());
 
-            for (Element row : item.select("dl div, .govuk-summary-list__row")) {
-                String key = textOf(row.selectFirst("dt"));
-                String value = textOf(row.selectFirst("dd"));
                 if (key == null || value == null) continue;
 
                 switch (key.toLowerCase()) {
@@ -175,9 +174,7 @@ public class CompanyHouseScraper {
                 }
             }
 
-
             if (officer.getRole() == null) {
-
                 String itemText = item.text();
                 for (String role : List.of("Director", "Secretary", "LLP Designated Member",
                         "LLP Member", "Corporate Director", "Nominee Director")) {
